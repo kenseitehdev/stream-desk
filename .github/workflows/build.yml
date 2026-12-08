@@ -96,7 +96,7 @@ jobs:
         shell: bash
         run: |
           bundle='build/TwitchNative.app'
-          lipo -verify_arch "${{ matrix.cpu }}" "$bundle/Contents/MacOS/TwitchNative"
+          lipo "$bundle/Contents/MacOS/TwitchNative" -verify_arch "${{ matrix.cpu }}"
           "$QT_ROOT_DIR/bin/macdeployqt" "$bundle"
           codesign --force --deep --sign - "$bundle"
           codesign --verify --deep "$bundle"
