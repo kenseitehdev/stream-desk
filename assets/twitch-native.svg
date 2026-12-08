@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Twitch Native</title>
+  <desc>A pale blue play mark surrounded by broadcast waves on a violet-black tile.</desc>
+  <defs>
+    <linearGradient id="surface" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#262039"/>
+      <stop offset=".55" stop-color="#161424"/>
+      <stop offset="1" stop-color="#100e1b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="56%" cy="42%" r="60%">
+      <stop offset="0" stop-color="#915fff" stop-opacity=".39"/>
+      <stop offset=".73" stop-color="#6a42be" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#391575" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2=".85" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#9e8bc9"/>
+      <stop offset=".49" stop-color="#4d3e6d"/>
+      <stop offset="1" stop-color="#65529b"/>
+    </linearGradient>
+    <linearGradient id="play" x1="0" y1=".2" x2="1" y2=".9" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#f4f5ff"/>
+      <stop offset=".55" stop-color="#bcd2ff"/>
+      <stop offset="1" stop-color="#bd90ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="80" y="93" width="864" height="864" rx="194" fill="#0b0815" opacity=".55"/>
+  <rect x="80" y="80" width="864" height="864" rx="194" fill="url(#surface)"/>
+  <rect x="80" y="80" width="864" height="864" rx="194" fill="url(#glow)"/>
+  <rect x="83" y="83" width="858" height="858" rx="191" fill="none" stroke="url(#edge)" stroke-width="6"/>
+  <rect x="98" y="98" width="828" height="828" rx="177" fill="none" stroke="#ffffff" stroke-width="2" opacity=".075"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M312 302a290 290 0 0 0 0 420m400 0a290 290 0 0 0 0-420"
+          stroke="#9871f5" stroke-width="42"/>
+    <path d="M374 370a196 196 0 0 0 0 284m276 0a196 196 0 0 0 0-284"
+          stroke="#c3aafd" stroke-width="40"/>
+  </g>
+  <path d="M461 420q0-27 23-13l134 82q35 23 0 46l-134 82q-23 14-23-13z"
+        transform="translate(-8 12)" fill="#110a26" opacity=".70"/>
+  <path d="M461 420q0-27 23-13l134 82q35 23 0 46l-134 82q-23 14-23-13z"
+        transform="translate(-8 0)" fill="url(#play)"/>
+</svg>

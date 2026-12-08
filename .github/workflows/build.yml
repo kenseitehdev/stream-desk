@@ -1,0 +1,130 @@
+name: Native builds
+
+'on':
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Linux x64
+            runner: ubuntu-24.04
+            qt_arch: linux_gcc_64
+            cpu: x86_64
+            artifact: linux-x64
+          - platform: Windows x64
+            runner: windows-2022
+            qt_arch: win64_msvc2022_64
+            cpu: x86_64
+            artifact: windows-x64
+          - platform: macOS Apple Silicon
+            runner: macos-15
+            qt_arch: clang_64
+            cpu: arm64
+            artifact: macos-arm64
+          - platform: macOS Intel
+            runner: macos-15-intel
+            qt_arch: clang_64
+            cpu: x86_64
+            artifact: macos-intel
+
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+
+      - name: Install Linux development dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libxkbcommon-dev libxcb-cursor0
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@12aa0336e1e410b3c6dff5e0722547f7a37e8c60 # v4.2.1
+        with:
+          version: '6.8.3'
+          arch: ${{ matrix.qt_arch }}
+          modules: qtmultimedia qtwebsockets
+          cache: true
+          cache-key-prefix: stream-desk-${{ matrix.artifact }}
+
+      - name: Configure Linux or macOS
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          args=()
+          if [[ "$RUNNER_OS" == 'macOS' ]]; then
+            args+=("-DCMAKE_OSX_ARCHITECTURES=${{ matrix.cpu }}")
+          fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" "${args[@]}"
+
+      - name: Configure Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CXXFLAGS: /utf-8
+        run: |
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 3
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Archive Linux binary
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p dist
+          tar -czf dist/StreamDesk-linux-x64-qt-dependent.tar.gz -C build TwitchNative
+          file build/TwitchNative
+
+      - name: Archive macOS app bundle
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          bundle='build/TwitchNative.app'
+          lipo -verify_arch "${{ matrix.cpu }}" "$bundle/Contents/MacOS/TwitchNative"
+          "$QT_ROOT_DIR/bin/macdeployqt" "$bundle"
+          codesign --force --deep --sign - "$bundle"
+          codesign --verify --deep "$bundle"
+          mkdir -p dist
+          ditto -c -k --keepParent "$bundle" "dist/StreamDesk-${{ matrix.artifact }}.zip"
+
+      - name: Archive Windows executable and Qt dependencies
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist, dist/StreamDesk | Out-Null
+          Copy-Item build/Release/TwitchNative.exe dist/StreamDesk/
+          & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations --no-compiler-runtime dist/StreamDesk/TwitchNative.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Compress-Archive -Path dist/StreamDesk -DestinationPath dist/StreamDesk-windows-x64.zip
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: StreamDesk-${{ matrix.artifact }}
+          path: dist/StreamDesk-*.zip
+          if-no-files-found: error
+        if: runner.os != 'Linux'
+
+      - name: Upload Linux build artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: StreamDesk-${{ matrix.artifact }}
+          path: dist/StreamDesk-linux-x64-qt-dependent.tar.gz
+          if-no-files-found: error
+        if: runner.os == 'Linux'
